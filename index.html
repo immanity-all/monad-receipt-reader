@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta name="description" content="看懂 Monad 测试网交易的执行状态和最终确认。免钱包、只读，含两笔真实公开样本。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src https://testnet-rpc.monad.xyz; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>回执翻译机 · Monad Testnet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%235443c7'/%3E%3Cpath fill='white' d='M12 10h24v28l-6-4-6 4-6-4-6 4z'/%3E%3Cpath d='M17 18h14M17 24h9' stroke='%235443c7' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap nav">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 44" width="40"><rect width="44" height="44" rx="13" fill="#5841c2"/><path fill="white" d="M11 9h22v26l-6-3-5 3-6-3-5 3z"/><path d="M16 16h12M16 22h8" stroke="#5841c2" stroke-width="2.4" stroke-linecap="round"/></svg> 回执翻译机</div>
+    <span class="network"><i></i> Monad 测试网 <b>10143</b></span>
+    <a class="source" href="https://github.com/immanity-all/monad-receipt-reader" target="_blank" rel="noopener noreferrer">源代码 ↗</a>
+  </div>
+</header>
+<main class="wrap">
+  <div class="headline"><div class="kicker">MONAD &nbsp; / &nbsp; RECEIPT READER</div>
+    <h1>这笔操作，到底成功了吗？</h1>
+    <p>读懂区块链给出的回执。先用两笔真实样本试试，或者查一条自己的测试网记录。</p>
+  </div>
+  <div class="workspace">
+    <section class="left" aria-label="选择回执">
+      <div class="tabs" role="group" aria-label="数据来源">
+        <button id="offline" aria-pressed="true">样本练习</button>
+        <button id="online" aria-pressed="false">在线查询</button>
+      </div>
+      <div id="samples">
+        <div class="sectionTitle"><h2>选一个情境</h2><span>无需联网</span></div>
+        <div class="cases" id="cases">
+          <button data-case="0" aria-pressed="true"><span class="num">01</span><span>操作已完成<small>看一笔真实的成功记录</small></span><b aria-hidden="true">→</b></button>
+          <button data-case="1" aria-pressed="false"><span class="num">02</span><span>操作没成功<small>有交易编号，也可能执行失败</small></span><b aria-hidden="true">→</b></button>
+          <button data-case="2" aria-pressed="false"><span class="num">03</span><span>暂时查不到<small>模拟节点尚未返回回执</small></span><b aria-hidden="true">→</b></button>
+          <button data-case="3" aria-pressed="false"><span class="num">04</span><span>还要等一下<small>模拟已执行、尚未最终确认</small></span><b aria-hidden="true">→</b></button>
+        </div>
+      </div>
+      <div id="live" hidden>
+        <form id="lookup" novalidate>
+          <label for="link">测试网交易详情链接</label>
+          <p class="small">只接受 Monadscan 或 MonadVision 的测试网交易页面。请勿粘贴私钥或助记词。</p>
+          <textarea autocomplete="off" id="link" rows="4" spellcheck="false" maxlength="256" placeholder="https://testnet.monadscan.com/tx/0x…"></textarea>
+          <div id="formError" role="alert"></div>
+          <div class="quick"><span>没有链接？</span><button type="button" data-fill="0">填入成功样本</button><button type="button" data-fill="1">填入失败样本</button></div>
+          <button type="submit" class="primary wide" id="check">查询测试网</button>
+        </form>
+        <p class="small">仅在点击查询后，向 Monad 官方公共节点发送查询请求，其中包含公开交易编号。浏览器不会连接钱包。</p>
+      </div>
+      <div class="tip"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6z"/><path d="m8 12 3 3 5-6"/></svg> 只读查询 · 无需钱包 · 不发起交易</div>
+    </section>
+    <section class="desk" aria-label="中文回执" aria-live="polite" aria-atomic="true">
+      <div class="ticket">
+        <div class="paperTop"><span id="origin">样本快照</span><span id="ref">NO. 01</span></div>
+        <div class="status" id="result">
+          <div class="stamp" id="stamp" aria-hidden="true"></div>
+          <div><h2 id="verdict"></h2><p id="sub"></p></div>
+        </div>
+        <div id="facts"></div>
+        <div class="next"><strong id="nextTitle">下一步</strong><p id="advice"></p></div>
+        <details id="raw" hidden>
+          <summary>查看核对依据</summary><div id="rawText"></div>
+        </details>
+        <div class="actions">
+          <button class="primary" id="copy">复制中文结论</button>
+          <button id="prompt" class="secondary">复制 AI 提问稿</button>
+          <a id="explore" target="_blank" rel="noopener noreferrer" hidden>对照原记录 ↗</a>
+        </div>
+        <div class="copyFeedback" id="feedback" role="status"></div>
+        <textarea aria-label="手动复制内容" id="manual" rows="5" hidden readonly></textarea>
+      </div>
+    </section>
+  </div>
+  <section class="learn">
+    <h2>三个容易搞混的问题</h2>
+    <details><summary>有交易编号，为什么还会失败？</summary><p>编号就像快递单号，只能帮你定位这次操作。节点返回的回执里，<code>status = 0x1</code> 表示顶层调用执行成功，<code>0x0</code> 表示执行失败。没拿到回执时不能下结论。</p></details>
+    <details><summary>执行成功和最终确认有什么区别？</summary><p>刚产生的执行结果还可能改变。在线查询会核对网络号、回执区块和节点已最终确认的高度，还会在对应区块的指定位置查找这笔交易。样本展示的是当时保存的核对结果。</p></details>
+    <details><summary>能证明商品已经送达、奖励已经到账吗？</summary><p>不能。这里只检查测试网交易执行状态，没有核对业务合约、事件或收件人。AI 提问稿只带状态和核对规则，需你手动粘贴给 AI。页面本身用固定规则判断，不调用模型。</p></details>
+  </section>
+</main>
+<footer class="wrap"><span>个人学习作品 · AI 辅助开发 · 与 Monad 官方无隶属关系</span><a href="https://docs.monad.xyz/reference/json-rpc/overview" target="_blank" rel="noopener noreferrer">核对规则依据 ↗</a></footer>
+<noscript>需要开启浏览器的 JavaScript 才能运行。</noscript>
+<script src="reader.js"></script>
+<script src="samples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
